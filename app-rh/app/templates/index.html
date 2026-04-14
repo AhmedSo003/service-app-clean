@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="grid">
+    <div class="card">
+        <h2>Add employee</h2>
+        <p class="helper">Only <code>admins</code> and <code>rh-editors</code> can add employees.</p>
+
+        {% if can_add %}
+            <form method="post" action="{{ url_for('main.add_employee') }}">
+                <label for="full_name">Full name</label>
+                <input id="full_name" name="full_name" type="text" placeholder="Ahmed Soukeh" required>
+
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" placeholder="employee@ztna.lab" required>
+
+                <label for="position">Position</label>
+                <input id="position" name="position" type="text" placeholder="System Administrator" required>
+
+                <label for="hire_date">Hire date</label>
+                <input id="hire_date" name="hire_date" type="date" required>
+
+                <button type="submit">Add employee</button>
+            </form>
+        {% else %}
+            <p class="empty">You do not have the required group to add employees.</p>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <h2>Employees</h2>
+
+        {% if employees %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Full name</th>
+                        <th>Email</th>
+                        <th>Position</th>
+                        <th>Hire date</th>
+                        {% if can_delete %}<th>Action</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for employee in employees %}
+                        <tr>
+                            <td>{{ employee.id }}</td>
+                            <td>{{ employee.full_name }}</td>
+                            <td>{{ employee.email }}</td>
+                            <td>{{ employee.position }}</td>
+                            <td>{{ employee.hire_date }}</td>
+                            {% if can_delete %}
+                                <td>
+                                    <form class="inline-form" method="post" action="{{ url_for('main.delete_employee', employee_id=employee.id) }}">
+                                        <button class="danger" type="submit">Delete</button>
+                                    </form>
+                                </td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="empty">No employees yet.</p>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

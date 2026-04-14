@@ -1,0 +1,90 @@
+services:
+  dev-db:
+    image: postgres:16-alpine
+    container_name: dev-db
+    environment:
+      POSTGRES_DB: ${DEV_POSTGRES_DB}
+      POSTGRES_USER: ${DEV_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${DEV_POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DEV_POSTGRES_USER} -d ${DEV_POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - dev_postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - dev-backend
+
+  dev-app:
+    build: ./app-dev
+    container_name: dev-app
+    depends_on:
+      dev-db:
+        condition: service_healthy
+    environment:
+      FLASK_SECRET_KEY: ${DEV_FLASK_SECRET_KEY}
+      DATABASE_URL: postgresql+psycopg://${DEV_POSTGRES_USER}:${DEV_POSTGRES_PASSWORD}@dev-db:5432/${DEV_POSTGRES_DB}
+      APP_TITLE: Development Department Portal
+      AUTH_ALLOWED_VIEW_GROUPS: admins,dev-users,dev-editors
+      AUTH_ALLOWED_EDIT_GROUPS: admins,dev-editors
+      AUTH_ALLOWED_DELETE_GROUPS: admins
+      ALLOW_LOCAL_AUTH_FALLBACK: ${DEV_ALLOW_LOCAL_AUTH_FALLBACK}
+      LOCAL_USER_EMAIL: ${DEV_LOCAL_USER_EMAIL}
+      LOCAL_USER_GROUPS: ${DEV_LOCAL_USER_GROUPS}
+    ports:
+      - "5001:5000"
+    restart: unless-stopped
+    networks:
+      - dev-backend
+
+  rh-db:
+    image: postgres:16-alpine
+    container_name: rh-db
+    environment:
+      POSTGRES_DB: ${RH_POSTGRES_DB}
+      POSTGRES_USER: ${RH_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${RH_POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${RH_POSTGRES_USER} -d ${RH_POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - rh_postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - rh-backend
+
+  rh-app:
+    build: ./app-rh
+    container_name: rh-app
+    depends_on:
+      rh-db:
+        condition: service_healthy
+    environment:
+      FLASK_SECRET_KEY: ${RH_FLASK_SECRET_KEY}
+      DATABASE_URL: postgresql+psycopg://${RH_POSTGRES_USER}:${RH_POSTGRES_PASSWORD}@rh-db:5432/${RH_POSTGRES_DB}
+      APP_TITLE: Human Resources Portal
+      AUTH_ALLOWED_VIEW_GROUPS: admins,rh-users,rh-editors
+      AUTH_ALLOWED_EDIT_GROUPS: admins,rh-editors
+      AUTH_ALLOWED_DELETE_GROUPS: admins
+      ALLOW_LOCAL_AUTH_FALLBACK: ${RH_ALLOW_LOCAL_AUTH_FALLBACK}
+      LOCAL_USER_EMAIL: ${RH_LOCAL_USER_EMAIL}
+      LOCAL_USER_GROUPS: ${RH_LOCAL_USER_GROUPS}
+    ports:
+      - "5002:5000"
+    restart: unless-stopped
+    networks:
+      - rh-backend
+
+volumes:
+  dev_postgres_data:
+  rh_postgres_data:
+
+networks:
+  dev-backend:
+    driver: bridge
+  rh-backend:
+    driver: bridge

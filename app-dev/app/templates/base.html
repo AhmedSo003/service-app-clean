@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{{ app_title }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <header class="topbar">
+        <div>
+            <h1>{{ app_title }}</h1>
+            <p class="subtitle">Protected behind Pomerium in the ZTNA lab</p>
+        </div>
+        <div class="userbox">
+            {% if current_user.is_authenticated %}
+                <div><strong>User:</strong> {{ current_user.email }}</div>
+                <div><strong>Groups:</strong> {{ current_user.groups | join(', ') if current_user.groups else 'none' }}</div>
+                <a class="link-button" href="/.pomerium/sign_out">Sign out</a>
+            {% else %}
+                <div><strong>User:</strong> not authenticated</div>
+            {% endif %}
+        </div>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <section class="flash-wrapper">
+                {% for category, message in messages %}
+                    <div class="flash flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            </section>
+        {% endif %}
+    {% endwith %}
+
+    <main class="page">
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>
